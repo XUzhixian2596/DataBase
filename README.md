@@ -115,13 +115,13 @@ npm start
 直接用浏览器打开前端文件（无需 HTTP 服务器）：
 
 ```
-exam-system/layout.html
+exam-system/index.html
 ```
 
 或通过文件管理器打开：
 
 ```
-file:///<项目路径>/exam-system/layout.html
+file:///<项目路径>/exam-system/index.html
 ```
 
 ### 默认测试账号
@@ -138,29 +138,57 @@ file:///<项目路径>/exam-system/layout.html
 
 ```
 exam-system/
-├── backend/                          # Node.js 后端
+├── backend/                            # Node.js 后端
 │   ├── config/
-│   │   └── database.js               # 数据库配置 + 自动建表
+│   │   └── database.js                 # 数据库配置 + 自动建表/视图/种子
 │   ├── routes/
-│   │   ├── auth.js                   # 登录/注册
-│   │   ├── questions.js              # 题库管理
-│   │   ├── papers.js                 # 试卷管理
-│   │   ├── exams.js                  # 考试安排/在线答题
-│   │   ├── scores.js                 # 成绩统计/阅卷
-│   │   ├── users.js                  # 用户管理
-│   │   └── stats.js                  # 系统统计
+│   │   ├── auth.js                     # 登录/注册（JWT + bcrypt）
+│   │   ├── questions.js                # 题库 CRUD + 科目管理 + 分页筛选
+│   │   ├── papers.js                   # 试卷管理 + 手动组卷
+│   │   ├── exams/                      # 考试模块（按职责拆分）
+│   │   │   ├── index.js                # 子路由组合（顺序敏感）
+│   │   │   ├── exam.utils.js           # 工具函数 + 状态自动维护
+│   │   │   ├── exam.submit.js          # 提交答卷 + 自动阅卷 + 手动阅卷
+│   │   │   ├── exam.manage.js          # 考试 CRUD + 终止 + 修改
+│   │   │   └── exam.student.js         # 学生端：开始/参加/历史
+│   │   ├── scores.js                   # 成绩统计 + 答题明细 + 阅卷
+│   │   ├── users.js                    # 用户管理（CRUD + 重置密码 + 个人中心）
+│   │   └── stats.js                    # 系统概览统计
 │   ├── middleware/
-│   │   └── auth.js                   # JWT 认证中间件
-│   ├── server.js                     # Express 入口
+│   │   └── auth.js                     # JWT 认证 + 角色校验中间件
+│   ├── server.js                       # Express 入口
 │   └── package.json
 │
-└── exam-system/                      # 前端静态文件
-    ├── index.html                    # 登录页
-    ├── layout.html                   # SPA 主页面
+└── exam-system/                        # 前端静态文件
+    ├── index.html                      # 主入口（登录 + 侧边栏 + 考场 + 所有页面）
+    ├── modals.html                     # 模态弹窗（注册/题目/成绩，iframe 加载）
     ├── css/
-    │   └── style.css                 # 样式
+    │   ├── 1-base.css                  # 基础变量与重置
+    │   ├── 2-components.css            # 组件样式（按钮/表单/通知）
+    │   ├── 3-layout.css                # 整体布局（顶栏/侧栏/主内容）
+    │   ├── 4-exam.css                  # 考场专用样式
+    │   ├── 5-modal.css                 # 模态弹窗样式
+    │   ├── 6-utils.css                 # 工具类
+    │   └── style.css                   # 主入口（@import 各模块）
     └── js/
-        └── app.js                    # 前端逻辑
+        ├── core.js                     # 核心：API_BASE、App 对象、工具函数
+        ├── auth.js                     # 登录/注册/退出
+        ├── navigation.js               # 页面导航 + 侧边栏渲染
+        ├── dashboard.js                # 首页数据概览
+        ├── question.js                 # 题库管理（CRUD + 筛选分页）
+        ├── paper-list.js               # 试卷列表 + 禁用/启用
+        ├── paper-create.js             # 创建试卷（选题目 + 设分值）
+        ├── paper-select.js             # 弹窗选题组件
+        ├── paper-generate.js           # 自动组卷
+        ├── exam.js                     # 考试安排管理（CRUD）
+        ├── exam-flow.js                # 在线答题流程（开始/自动保存/交卷/断网同步）
+        ├── exam-render.js              # 题目渲染 + 导航 + 选项选择
+        ├── exam-monitor.js             # 阅卷管理
+        ├── user.js                     # 用户管理（管理员）
+        ├── score.js                    # 成绩统计与详情
+        ├── subject.js                  # 科目管理
+        ├── profile.js                  # 个人信息修改
+        └── settings.js                 # 系统设置
 ```
 
 ---
@@ -184,18 +212,31 @@ exam-system/
 
 | 路由 | 鉴权 | 说明 |
 |------|------|------|
-| `POST /api/auth/login` | 无 | 登录 |
-| `POST /api/auth/register` | 无 | 注册 |
-| `GET /api/questions` | JWT | 题目列表（分页+筛选） |
-| `POST /api/questions` | admin/teacher | 创建题目 |
-| `GET/POST /api/papers` | JWT | 试卷列表/创建 |
-| `GET/POST /api/exams` | JWT | 考试安排 |
+| `POST /api/auth/login` | 无 | 登录（选角色） |
+| `POST /api/auth/register` | 无 | 注册（禁注 admin） |
+| `GET /api/stats` | 无 | 系统统计（用户/题目/试卷/考试数） |
+| `GET /api/questions` | JWT | 题目列表（分页 + 多条件筛选） |
+| `POST /api/questions` | r1/2 | 创建题目 |
+| `GET/PUT/DELETE /api/questions/:id` | r1/2 | 单个题目操作 |
+| `GET/POST/PUT/DELETE /api/questions/subjects` | r1 | 科目管理 |
+| `GET/POST /api/papers` | JWT | 试卷列表/创建（教师只看自己的） |
+| `GET /api/papers/:id` | JWT | 试卷详情（含题目列表） |
+| `PUT /api/papers/:id/status` | r1 | 禁用/启用试卷 |
+| `GET/POST /api/exams` | JWT | 考试安排列表/创建 |
+| `PUT/DELETE /api/exams/:id` | r1/2 | 修改/删除考试 |
+| `PUT /api/exams/:id/terminate` | r1 | 终止考试 |
+| `GET /api/exams/available/:uid` | JWT | 学生可参加的考试 |
+| `GET /api/exams/student/:uid` | JWT | 学生历史记录 |
 | `POST /api/exams/start` | JWT | 开始考试 |
-| `PUT /api/exams/:recordId` | JWT | 提交/保存答案 |
-| `POST /api/exams/:recordId/grading` | admin/teacher | 阅卷 |
-| `GET /api/scores/stats` | JWT | 成绩统计 |
-| `GET /api/scores/detail/:recordId` | JWT | 成绩详情 |
-| `GET/POST/PUT/DELETE /api/users` | admin | 用户管理 |
+| `GET /api/exams/all` | JWT | 所有考试记录（含学生信息） |
+| `PUT /api/exams/:rid` | JWT | 保存/提交答卷（事务 + 自动评分） |
+| `POST /api/exams/:rid/grading` | r1/2 | 手动阅卷 |
+| `GET /api/scores/stats` | JWT | 成绩统计（均分/及格率/正确率） |
+| `GET /api/scores/detail/:rid` | JWT | 成绩详情（逐题明细） |
+| `POST /api/scores/grading/:rid` | r1/2 | 阅卷提交（scores 路由） |
+| `GET/POST/PUT/DELETE /api/users` | r1 | 用户管理 |
+| `GET/PUT /api/users/profile` | JWT | 个人资料查看/修改 |
+| `POST /api/users/reset-password/:id` | r1 | 管理员重置密码 |
 
 完整 API 文档见 [AGENTS.md](./AGENTS.md) — API 端点梳理章节。
 
@@ -203,9 +244,9 @@ exam-system/
 
 ## 开发说明
 
-### 自动重置 ID
+### 数据库触发器自增 ID
 
-服务器启动时自动重置所有表主键为连续值，避免因删除数据导致主键空洞。
+所有表的主键通过 MySQL `BEFORE INSERT` 触发器自动分配：插入时取 `MAX(id)+1`，保证删除数据后 ID 仍能复用、保持连续，无需后端手动重排。
 
 ### 考试状态自动维护
 
@@ -228,9 +269,8 @@ exam-system/
 
 ## 注意事项
 
-- **前端无 HTTP 服务器**：直接用浏览器打开 HTML 文件，无需 `npm run serve`
+- **前端无 HTTP 服务器**：直接用浏览器打开 `index.html`。模态弹窗通过隐藏 `<iframe>` 加载 `modals.html`，兼容 `file://` 协议
 - **双 JWT_SECRET**：`routes/auth.js` 和 `middleware/auth.js` 各有一份密钥，修改需同步
-- **`/api/admin/reset-ids` 无鉴权**：任何人都可调用此端点重排所有表主键 — 安全漏洞
 - **`user` 表无 `status` 列**：设计如此，无禁用用户功能
 - **填空题(type=4)不自动判分**：标记待批，教师手动阅卷
 

@@ -1,3 +1,4 @@
+// 成绩路由 — 统计/详情/阅卷评分
 const express = require('express');
 const router = express.Router();
 const db = require('../config/database');

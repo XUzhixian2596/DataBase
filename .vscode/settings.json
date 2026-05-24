@@ -24,10 +24,10 @@
             "server": "localhost",
             "port": 3306,
             "driver": "MySQL",
-            "name": "db",
+            "name": "exam",
             "database": "exam_system",
             "username": "root",
-            "password": "xxzzxx233"
+            "password": "XUzhixian233"
         }
     ]
 }

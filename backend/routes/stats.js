@@ -1,3 +1,4 @@
+// 系统统计路由 — 仪表盘聚合数据
 const db = require('../config/database');
 
 // 获取系统统计信息

@@ -1,3 +1,4 @@
+// 试卷路由 — 试卷 CRUD + 题目关联管理
 const express = require('express');
 const router = express.Router();
 const db = require('../config/database');
@@ -186,8 +187,15 @@ router.delete('/:id', checkRole(1, 2), (req, res) => {
         if (req.user.role === 2 && results[0].created_by !== req.user.id) {
             return res.status(403).json({ error: '权限不足' });
         }
-        
-        db.query("DELETE FROM paper_question WHERE paper_id = ?", [req.params.id], (err) => {
+
+        // 检查是否有关联的考试安排
+        db.query("SELECT COUNT(*) as count FROM exam WHERE paper_id = ?", [req.params.id], (err, examResult) => {
+            if (err) return res.status(500).json({ error: err.message });
+            if (examResult[0].count > 0) {
+                return res.status(400).json({ error: `该试卷已关联 ${examResult[0].count} 个考试安排，请先删除考试再删除试卷` });
+            }
+
+            // paper_question 有 ON DELETE CASCADE，直接删 paper 即可
             db.query("DELETE FROM paper WHERE paper_id = ?", [req.params.id], (err) => {
                 if (err) return res.status(500).json({ error: err.message });
                 res.json({ message: '删除成功' });

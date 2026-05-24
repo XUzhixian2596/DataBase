@@ -1,3 +1,4 @@
+// 认证路由 — 登录/注册/注销
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
@@ -28,18 +29,14 @@ router.post('/register', (req, res) => {
         }
 
         const hashedPassword = bcrypt.hashSync(password, 10);
-        db.getNextUserId((err, idResult) => {
-            if (err) return res.status(500).json({ error: err.message });
-            const nextId = idResult[0].next_id;
-            db.query(
-                "INSERT INTO user (user_id, account, password, real_name, gender, class_dept, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                [nextId, account, hashedPassword, real_name, gender || null, class_dept || null, userRole],
-                (err, result) => {
-                    if (err) return res.status(500).json({ error: err.message });
-                    res.json({ message: '注册成功', user_id: result.insertId });
-                }
-            );
-        });
+        db.query(
+            "INSERT INTO user (account, password, real_name, gender, class_dept, role) VALUES (?, ?, ?, ?, ?, ?)",
+            [account, hashedPassword, real_name, gender || null, class_dept || null, userRole],
+            (err, result) => {
+                if (err) return res.status(500).json({ error: err.message });
+                res.json({ message: '注册成功', user_id: result.insertId });
+            }
+        );
     });
 });
 

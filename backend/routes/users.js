@@ -1,3 +1,4 @@
+// 用户管理路由 — 用户增删改查/个人信息/密码重置
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
@@ -66,18 +67,14 @@ router.post('/', checkRole(1), (req, res) => {
     const hashedPassword = bcrypt.hashSync(password, 10);
     const roleMap = { 'admin': 1, 'teacher': 2, 'student': 3 };
     
-    db.getNextUserId((err, idResult) => {
-        if (err) return res.status(500).json({ error: err.message });
-        const nextId = idResult[0].next_id;
-        db.query(
-            "INSERT INTO user (user_id, account, password, real_name, gender, class_dept, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [nextId, account, hashedPassword, real_name, gender, class_dept || null, roleMap[role]],
-            (err, result) => {
-                if (err) return res.status(500).json({ error: err.message });
-                res.json({ id: result.insertId, message: '添加成功' });
-            }
-        );
-    });
+    db.query(
+        "INSERT INTO user (account, password, real_name, gender, class_dept, role) VALUES (?, ?, ?, ?, ?, ?)",
+        [account, hashedPassword, real_name, gender, class_dept || null, roleMap[role]],
+        (err, result) => {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ id: result.insertId, message: '添加成功' });
+        }
+    );
 });
 
 // 管理员：修改用户
